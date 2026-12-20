@@ -327,35 +327,15 @@ function playVideos(playButtonNode)
  * NAVIGATION BAR *
  ******************/
 /**
- * Navigation Bar Constants
- */
-const NAV_BACKGROUND_COLOR = "#4E4E4E";
-/**
- * Set Background / Scrolled State of Navigation Bar
+ * Set Scrolled Glassmorphic State of Navigation Bar
  */
 function changeNavBackgroundColor()
 {
   var navNode = document.querySelector("nav");
   if (!navNode) return;
 
-  if (window.innerWidth <= MOBILE_BREAKPOINT)
-  {
-    // Mobile uses CSS glassmorphic .is-scrolled styling instead of inline solid gray.
-    navNode.style.backgroundColor = "";
-    navNode.classList.toggle("is-scrolled", window.scrollY > 10);
-    return;
-  }
-
-  navNode.classList.remove("is-scrolled");
-  if (window.scrollY != 0)
-  {
-    // If scroll value is not zero (page is scrolled), add background color.
-    navNode.style.backgroundColor = NAV_BACKGROUND_COLOR;
-  } else
-  {
-    // Page is not scrolled, make background color transparent.
-    navNode.style.backgroundColor = "transparent";
-  }
+  navNode.style.backgroundColor = "";
+  navNode.classList.toggle("is-scrolled", window.scrollY > 10);
 }
 /**
  * Close Mobile Navigation Overlay
