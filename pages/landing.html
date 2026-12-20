@@ -1519,7 +1519,6 @@
         clonedMaterial.opacity = 0;
         clonedMaterial.depthWrite = true;
         clonedMaterial.depthTest = true;
-        clonedMaterial.needsUpdate = true;
         return clonedMaterial;
       }
 
@@ -1530,10 +1529,6 @@
           child.castShadow = false;
           child.receiveShadow = false;
           child.frustumCulled = false;
-
-          if (child.geometry) {
-            child.geometry.computeVertexNormals();
-          }
 
           if (Array.isArray(child.material)) {
             child.material = child.material.map(function(material) {
@@ -1561,14 +1556,18 @@
 
           if (Array.isArray(child.material)) {
             child.material.forEach(function(material) {
-              material.transparent = true;
+              if (!material.transparent) {
+                material.transparent = true;
+                material.needsUpdate = true;
+              }
               material.opacity = opacity;
-              material.needsUpdate = true;
             });
           } else {
-            child.material.transparent = true;
+            if (!child.material.transparent) {
+              child.material.transparent = true;
+              child.material.needsUpdate = true;
+            }
             child.material.opacity = opacity;
-            child.material.needsUpdate = true;
           }
         });
       }
@@ -1591,6 +1590,27 @@
         const wrapper = new THREE.Group();
         wrapper.add(model);
 
+        model.traverse(function(child) {
+          if (!child.isMesh) return;
+          child.castShadow = false;
+          child.receiveShadow = false;
+          child.frustumCulled = false;
+          if (child.geometry) {
+            child.geometry.computeVertexNormals();
+          }
+          if (Array.isArray(child.material)) {
+            child.material.forEach(function(material) {
+              material.transparent = true;
+              material.depthWrite = true;
+              material.depthTest = true;
+            });
+          } else if (child.material) {
+            child.material.transparent = true;
+            child.material.depthWrite = true;
+            child.material.depthTest = true;
+          }
+        });
+
         const box = new THREE.Box3().setFromObject(model);
         const center = new THREE.Vector3();
         const size = new THREE.Vector3();
@@ -1608,6 +1628,34 @@
 
         wrapper.visible = false;
         return wrapper;
+      }
+
+      function precompileObjects(objects) {
+        if (introHasBeenClicked || !objects || objects.length === 0) return;
+
+        const saved = objects.map(function(obj) {
+          return {
+            obj: obj,
+            visible: obj.visible,
+            wasInScene: obj.parent === scene
+          };
+        });
+
+        saved.forEach(function(entry) {
+          if (!entry.wasInScene) {
+            scene.add(entry.obj);
+          }
+          entry.obj.visible = true;
+        });
+
+        renderer.compile(scene, camera);
+
+        saved.forEach(function(entry) {
+          entry.obj.visible = entry.visible;
+          if (!entry.wasInScene) {
+            scene.remove(entry.obj);
+          }
+        });
       }
 
       function loadFlyingModel(path) {
@@ -1633,6 +1681,8 @@
         Promise.all(FLYING_MODEL_PATHS.map(loadFlyingModel))
           .then(function() {
             console.log("Loaded flying GLB models:", FLYING_MODEL_PATHS);
+            // Pre-compile flying GLB shaders during idle intro time to avoid a mid-explosion hitch
+            precompileObjects(flyingModelTemplates);
           })
           .catch(function(error) {
             console.error("One or more flying GLB models failed to load.", error);
@@ -2022,6 +2072,9 @@
           logo.visible = false;
 
           scene.add(logo);
+
+          // Pre-compile logo, stars, and explosion shaders during idle intro time
+          precompileObjects([logo, stars, explosionStars]);
 
           syncSvgOverlayToLogo();
         },
