@@ -331,49 +331,82 @@ function playVideos(playButtonNode)
  */
 const NAV_BACKGROUND_COLOR = "#4E4E4E";
 /**
- * Set Background Color of Navigation Bar
+ * Set Background / Scrolled State of Navigation Bar
  */
 function changeNavBackgroundColor()
 {
-  if (window.scrollY != 0 || window.innerWidth <= MOBILE_BREAKPOINT)
+  var navNode = document.querySelector("nav");
+  if (!navNode) return;
+
+  if (window.innerWidth <= MOBILE_BREAKPOINT)
+  {
+    // Mobile uses CSS glassmorphic .is-scrolled styling instead of inline solid gray.
+    navNode.style.backgroundColor = "";
+    navNode.classList.toggle("is-scrolled", window.scrollY > 10);
+    return;
+  }
+
+  navNode.classList.remove("is-scrolled");
+  if (window.scrollY != 0)
   {
     // If scroll value is not zero (page is scrolled), add background color.
-    // Also, do not change background to transparent for mobile navigation bar.
-
-    document.querySelector("nav").style.backgroundColor = NAV_BACKGROUND_COLOR;
+    navNode.style.backgroundColor = NAV_BACKGROUND_COLOR;
   } else
   {
     // Page is not scrolled, make background color transparent.
-
-    document.querySelector("nav").style.backgroundColor = "transparent";
+    navNode.style.backgroundColor = "transparent";
   }
 }
 /**
- * Toggle Collapse on Mobile Navigation Bar
+ * Close Mobile Navigation Overlay
+ */
+function closeNavMenu()
+{
+  var navNode = document.querySelector("nav");
+  if (!navNode || !navNode.classList.contains("is-menu-open")) return;
+
+  navNode.classList.remove("is-menu-open");
+  var toggleBtn = navNode.querySelector(".navToggleBtn");
+  if (toggleBtn)
+  {
+    toggleBtn.setAttribute("aria-expanded", "false");
+  }
+  document.body.classList.remove("is-nav-open");
+}
+/**
+ * Toggle Full-Screen Overlay on Mobile Navigation Bar
  */
 function toggleNav()
 {
-  var animation, icon;
-  // Get navigation bar collapse status via times/bars symbol.
-  var isCollapsed = document.querySelector("nav #logoContainer i.fas").classList.value.includes("times");
-  if (isCollapsed) {
-    // Set navigation bar retract values.
+  var navNode = document.querySelector("nav");
+  if (!navNode) return;
 
-    animation = "retractNav";
-    icon = "bars";
-  } else
+  var willOpen = !navNode.classList.contains("is-menu-open");
+  navNode.classList.toggle("is-menu-open", willOpen);
+
+  var toggleBtn = navNode.querySelector(".navToggleBtn");
+  if (toggleBtn)
   {
-    // Set navigation bar collapse values.
-
-    animation = "collapseNav";
-    icon = "times";
+    toggleBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
   }
 
-  // Initiate collapse/retract animation and symbol change.
-  var navNode = document.querySelector("nav");
-  document.querySelector("nav").style.animation = "0.25s " + animation + " ease-out forwards";
-  navNode.querySelector("#logoContainer i.fas").classList = "fas fa-" + icon;
+  document.body.classList.toggle("is-nav-open", willOpen);
 }
+
+window.addEventListener("keydown", function(event) {
+  if (event.key === "Escape")
+  {
+    closeNavMenu();
+  }
+});
+
+window.addEventListener("resize", function() {
+  if (window.innerWidth > MOBILE_BREAKPOINT)
+  {
+    closeNavMenu();
+  }
+  changeNavBackgroundColor();
+});
 
 /*************
  * COPYRIGHT *
@@ -425,8 +458,14 @@ function includeNavBar()
     <ul id="logoContainer">
       <!-- Logo/Text link -->
       <li><a href="home.html"><div></div></a></li>
-      <!-- Mobile Collapse Button -->
-      <li><a onclick="toggleNav()"><i class="fas fa-bars"></i></a></li>
+      <!-- Mobile Menu Toggle Button -->
+      <li>
+        <button class="navToggleBtn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" onclick="toggleNav()">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </li>
     </ul>
     <!-- Nav links right group -->
     <ul>
@@ -442,6 +481,9 @@ function includeNavBar()
   var spacerNode = document.createElement("DIV");
   spacerNode.classList.add("navSpacer");
   document.querySelector("nav").insertAdjacentElement("afterend", spacerNode);
+
+  // Sync initial transparent / frosted scroll state.
+  changeNavBackgroundColor();
 }
 /**
  * Includes Footer

@@ -112,103 +112,230 @@ nav ul#logoContainer li:not(:nth-of-type(1)) { display: none; }
 }
 @media only screen and (max-width: 768px)
 {
-  /* Height Variables for Nav Collapse/Retract and Spacer */
+  /* Height Variables for Slim Mobile Header */
   :root {
-    --navRetractedHeight: 70px;
-    --navCollapsedHeight: 538px;
+    --navRetractedHeight: 64px;
   }
-  /* Make Navigation Bar Collapsible */
+
+  body.is-nav-open {
+    overflow: hidden !important;
+  }
+
+  /* Slim Transparent-to-Frosted Mobile Header + Full-Screen Overlay */
   nav {
-    /* Grid Display Allows for Use of "order" Attribute */
-    display: grid;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
     padding: 0;
     height: var(--navRetractedHeight);
+    background-color: transparent;
+    border-bottom: 1px solid transparent;
     overflow: hidden;
+    transition:
+      background-color 0.28s ease,
+      border-color 0.28s ease,
+      backdrop-filter 0.28s ease,
+      -webkit-backdrop-filter 0.28s ease;
   }
-  /* General Styling for Navigation Links */
-  nav ul {
+
+  /* Frosted Dark Glass Bar When Scrolled (Closed) */
+  nav.is-scrolled:not(.is-menu-open) {
+    background-color: rgba(10, 10, 12, 0.72);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  /* Full-Screen Frosted Overlay When Open */
+  nav.is-menu-open {
+    height: 100vh;
+    height: 100dvh;
+    background-color: rgba(6, 6, 9, 0.92);
+    border-bottom-color: transparent;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    overflow-y: auto;
+    padding: var(--navRetractedHeight) 0 28px 0;
+    box-sizing: border-box;
+  }
+
+  /* Link Groups Inside Full-Screen Overlay */
+  nav ul:not(#logoContainer) {
     width: 100%;
-    /* Order All Collapsible Links After Navigation Header (#logoContainer) */
-    -moz-order: 1;
     order: 1;
-    background-color: #585858;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: transparent;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.26s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  /* Separate Links Onto Different Rows For Better Accessibility */
-  nav ul li {
+
+  nav:not(.is-menu-open) ul:not(#logoContainer) {
+    display: none;
+  }
+
+  nav.is-menu-open ul:not(#logoContainer) {
+    display: flex;
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+    animation: navOverlayFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes navOverlayFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  nav ul:not(#logoContainer) li {
     display: block;
-    border-bottom: 1px solid #777777;
+    border: none;
+    width: auto;
   }
-  /* Bottom of Last Link Does Not Need Border For Separation */
-  nav ul:last-of-type li:last-of-type { border: none; }
-  /* Sizing/Positioning Links */
-  nav ul li a {
-    font-size: 1.75em;
-    /* List-Item Display Enables Full Clickability */
-    display: list-item;
+
+  nav ul:not(#logoContainer) li a {
+    font-size: 1.85em;
+    font-family: SuezOne;
+    display: inline-block;
+    position: relative;
     margin: 0 !important;
-    padding: 20px 0;
-    transition: color 0.25s, background-color 0.25s;
-  }
-  /* Styling Hover/Active Navigation Bar Links Rows */
-  nav ul li a:hover,
-  nav ul li a.active {
+    padding: 13px 16px;
+    color: rgba(220, 220, 224, 0.78);
+    letter-spacing: 0.015em;
     border: none;
-    background-color: #525252;
+    transition: color 0.22s ease;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  /* Note: Logo Container is Mobile Navigation Bar Header */
-  /* Includes Logo and Collapse Button */
+  nav ul:not(#logoContainer) li a:hover {
+    color: #FFFFFF;
+    border: none;
+    background: transparent;
+  }
+
+  /* Subtle White Underline Indicator for Active Link */
+  nav ul:not(#logoContainer) li a.active {
+    color: #FFFFFF;
+    border: none;
+    background: transparent;
+  }
+
+  nav ul:not(#logoContainer) li a.active::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 6px;
+    transform: translateX(-50%);
+    width: 24px;
+    height: 2px;
+    background-color: #FFFFFF;
+    border-radius: 2px;
+  }
+
+  /* Top Header Row (Pinned Inside Nav, Clean Flexbox Alignment) */
   nav ul#logoContainer {
-    -moz-order: 0;
-    order: 0;
-    background-color: #4E4E4E;
-    border-bottom: 1px solid #777777;
-  }
-  /* Allows Navigation Bar Header Elements to Be in One Row */
-  nav ul#logoContainer li {
-    display: inline-block !important;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--navRetractedHeight);
+    padding: 0 20px;
+    box-sizing: border-box;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: transparent;
     border: none;
-  }
-  /* Removes Padding That Provides More Clickable Area for Links */
-  /* Area Not Needed For Navigation Bar Header Elements */
-  nav ul#logoContainer li a { padding: 0; }
-  /* Resize Logo */
-  nav ul#logoContainer li a div {
-    height: 58px;
-    width: 50px;
-  }
-  /* Positioning Logo Container */
-  nav ul#logoContainer li:nth-of-type(1) {
-    float: left;
-    padding: 6px 0 6px 12.5px;
-  }
-  /* Sizing/Positioning Collapse Button */
-  nav ul#logoContainer li:nth-of-type(2) {
-    float: right;
-    font-size: 1.25em;
-    padding: 12.5px 12.5px 0 0;
-  }
-  nav ul#logoContainer li:nth-of-type(2) a {
-    /* Prevents Button From Shifting When Icon Changes From Bars to Times */
-    width: 1.25em;
-    /* Prevents Hover Effect for Collapse Button */
-    background-color: initial;
-  }
-  
-  /* Animation: Collapse/Retract Navigation Bar Links */
-  @keyframes collapseNav {
-    0% { height: var(--navRetractedHeight); }
-    100% { height: var(--navCollapsedHeight); }
-  }
-  @keyframes retractNav {
-    0% { height: var(--navCollapsedHeight); }
-    100% { height: var(--navRetractedHeight); }
+    z-index: 2;
   }
 
-  /* Spacer to Prevent Content From Being Behind Navigation Bar (due to "position:fixed") */
+  nav ul#logoContainer li {
+    display: flex !important;
+    align-items: center;
+    border: none;
+    padding: 0;
+    float: none;
+  }
+
+  nav ul#logoContainer li:nth-of-type(1) {
+    float: none;
+    padding: 0;
+  }
+
+  nav ul#logoContainer li a {
+    padding: 0;
+    display: flex;
+    align-items: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Larger Crisp Header Logo Mark */
+  nav ul#logoContainer li a div {
+    height: 46px;
+    width: 40px;
+  }
+
+  /* Minimal 3-Line-to-X Animated Toggle Button */
+  nav ul#logoContainer li:nth-of-type(2) {
+    float: none;
+    padding: 0;
+  }
+
+  nav ul#logoContainer li:nth-of-type(2) .navToggleBtn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 5px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  nav ul#logoContainer li:nth-of-type(2) .navToggleBtn:focus {
+    outline: none;
+  }
+
+  nav ul#logoContainer li:nth-of-type(2) .navToggleBtn span {
+    display: block;
+    width: 22px;
+    height: 1.75px;
+    background-color: #EEEEEE;
+    border-radius: 2px;
+    transition: transform 0.25s ease, opacity 0.2s ease, width 0.25s ease;
+    transform-origin: center;
+  }
+
+  nav.is-menu-open ul#logoContainer li:nth-of-type(2) .navToggleBtn span:nth-child(1) {
+    transform: translateY(6.75px) rotate(45deg);
+  }
+
+  nav.is-menu-open ul#logoContainer li:nth-of-type(2) .navToggleBtn span:nth-child(2) {
+    opacity: 0;
+    width: 10px;
+  }
+
+  nav.is-menu-open ul#logoContainer li:nth-of-type(2) .navToggleBtn span:nth-child(3) {
+    transform: translateY(-6.75px) rotate(-45deg);
+  }
+
+  /* Hide spacer on all mobile pages so hero/banner imagery runs cleanly behind the transparent top bar */
   div.navSpacer {
-    width: 100%;
-    height: var(--navRetractedHeight);
+    display: none;
   }
 }
 
