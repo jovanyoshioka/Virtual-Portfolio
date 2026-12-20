@@ -180,7 +180,7 @@
         opacity: 0;
         pointer-events: none;
         visibility: hidden;
-        z-index: 3;
+        z-index: 5;
         transition:
           opacity 0.8s ease,
           visibility 0s linear 0.8s;
@@ -269,6 +269,7 @@
         width: 100% !important;
         max-width: 100% !important;
         height: 100vh !important;
+        height: 100dvh !important;
         z-index: 1;
         pointer-events: none;
         display: block;
@@ -278,16 +279,23 @@
       body.is-landing-active {
         overflow: hidden !important;
         height: 100vh !important;
+        height: 100dvh !important;
         background: #000000;
       }
 
-      /* Home content container */
+      /* Home content container (no z-index so fixed nav stays above canvas on mobile) */
       #homePageWrapper {
         position: relative;
         width: 100%;
         max-width: 100%;
         overflow-x: hidden !important;
-        z-index: 2;
+      }
+
+      /* On mobile, slideshow spans 100% width — place live 3D logo canvas above slideshow & stars, below nav/dots */
+      @media only screen and (max-width: 768px) {
+        canvas#webgl-canvas {
+          z-index: 3;
+        }
       }
 
       body.is-landing-active #homePageWrapper {
@@ -358,6 +366,13 @@
         transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.85s ease;
       }
 
+      #homePageWrapper.is-entering section#welcomeSection,
+      #homePageWrapper.is-entering section#latestActivitySection,
+      #homePageWrapper.is-entering footer {
+        opacity: 0;
+        transition: opacity 0.85s ease;
+      }
+
       /* In-view state for home elements with smooth transitions */
       #homePageWrapper.in-view nav {
         transform: translateY(0);
@@ -374,6 +389,13 @@
         transform: translateY(0);
         opacity: 1;
         transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.85s ease;
+      }
+
+      #homePageWrapper.in-view section#welcomeSection,
+      #homePageWrapper.in-view section#latestActivitySection,
+      #homePageWrapper.in-view footer {
+        opacity: 1;
+        transition: opacity 0.85s ease;
       }
 
       /* Smooth, pure opacity fade-in for slideshow without jitter or movement */
@@ -398,6 +420,19 @@
         #svg-draw-overlay.is-draw-complete #intro-click-cue {
           animation: none;
           transform: translateX(-50%);
+        }
+
+        #homePageWrapper.is-entering nav,
+        #homePageWrapper.is-entering div.diagonalBtn.learnMore {
+          transform: none;
+          transition: opacity 0.35s ease;
+        }
+
+        section#slideshowSection section.slideshow,
+        #homePageWrapper.is-entering section#welcomeSection,
+        #homePageWrapper.is-entering section#latestActivitySection,
+        #homePageWrapper.is-entering footer {
+          transition: opacity 0.35s ease;
         }
       }
     </style>
@@ -456,8 +491,51 @@
       });
       renderer.setClearColor(0x000000, 0);
 
+      // -----------------------------
+      // Responsive & accessibility helpers
+      // -----------------------------
+
+      const MOBILE_VIEWPORT_WIDTH = 768;
+      const prefersReducedMotion = Boolean(
+        window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      );
+      const isTouchDevice = Boolean(
+        window.matchMedia &&
+        window.matchMedia("(hover: none) and (pointer: coarse)").matches
+      );
+
+      function isMobileViewport() {
+        return window.innerWidth <= MOBILE_VIEWPORT_WIDTH;
+      }
+
+      function isPortraitViewport() {
+        return window.innerWidth / Math.max(window.innerHeight, 1) < 1;
+      }
+
+      function getEffectivePixelRatio() {
+        return Math.min(window.devicePixelRatio, isMobileViewport() ? 1.5 : 2);
+      }
+
+      function getVisibleHeightAtDistance(distanceFromCamera) {
+        const verticalFovRadians = THREE.MathUtils.degToRad(camera.fov);
+        return 2 * Math.tan(verticalFovRadians / 2) * distanceFromCamera;
+      }
+
+      function getEffectiveLogoWidth() {
+        if (!isPortraitViewport()) {
+          return LOGO_DESIRED_WIDTH;
+        }
+        const visibleWidth =
+          getVisibleHeightAtDistance(LOGO_DISTANCE_FROM_CAMERA) * camera.aspect;
+        return Math.min(LOGO_DESIRED_WIDTH, visibleWidth * 0.8);
+      }
+
+      let lastResizeW = document.documentElement.clientWidth || window.innerWidth;
+      let lastResizeH = window.innerHeight;
+
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(getEffectivePixelRatio());
       renderer.outputEncoding = THREE.sRGBEncoding;
 
       renderer.domElement.id = "webgl-canvas";
@@ -471,7 +549,7 @@
 
       const FORWARD_SPEED = 35;
 
-      const STAR_COUNT = 1500;
+      const STAR_COUNT = isMobileViewport() ? 750 : 1500;
       const STAR_FIELD_WIDTH = 260;
       const STAR_FIELD_HEIGHT = 150;
       const STAR_FIELD_DEPTH = 700;
@@ -534,6 +612,9 @@
       const svgDrawOverlay = document.getElementById("svg-draw-overlay");
       const svgDrawContainer = document.getElementById("svg-draw-container");
       const introClickCue = document.getElementById("intro-click-cue");
+      if (isTouchDevice && introClickCue) {
+        introClickCue.textContent = "Tap my name!";
+      }
       const portfolioCta = document.getElementById("portfolio-cta");
       const portfolioButton = portfolioCta.querySelector("button");
       const pageFadeOverlay = document.getElementById("page-fade-overlay");
@@ -845,7 +926,7 @@
         const visibleWidth = visibleHeight * camera.aspect;
 
         const projectedWidth =
-          (LOGO_DESIRED_WIDTH / visibleWidth) * window.innerWidth;
+          (getEffectiveLogoWidth() / visibleWidth) * window.innerWidth;
 
         return projectedWidth * SVG_OVERLAY_SCALE_MULTIPLIER;
       }
@@ -890,6 +971,10 @@
         window.setTimeout(function() {
           svgDrawOverlay.style.display = "none";
         }, 380);
+
+        if (prefersReducedMotion) {
+          goHome();
+        }
       }
 
       svgDrawContainer.addEventListener("click", triggerMainSceneFromIntroClick);
@@ -1051,6 +1136,15 @@
 
         // 6. Pre-compute target metrics for the settled logo
         cachedTargetMetrics = getLogoTargetMetrics();
+
+        // Reduced motion: skip the explosion and swoop, fade straight into home
+        if (prefersReducedMotion) {
+          hasMouseMovedAfterExplosion = false;
+          mouse.x = 0;
+          mouse.y = 0;
+          finishTransitionToHome();
+          return;
+        }
 
         // 7. Record starting logo state, disconnect mouse tracking, and begin flight
         if (logo) {
@@ -1394,7 +1488,7 @@
       // Center star explosion
       // -----------------------------
 
-      const EXPLOSION_STAR_COUNT = 550;
+      const EXPLOSION_STAR_COUNT = isMobileViewport() ? 350 : 550;
       const EXPLOSION_START_Z = -65;
       const EXPLOSION_MAX_RADIUS = 125;
 
@@ -1449,6 +1543,19 @@
         return 1 - Math.pow(1 - t, 3);
       }
 
+      function easeOutQuad(t) {
+        return 1 - (1 - t) * (1 - t);
+      }
+
+      function getEffectiveExplosionMaxRadius() {
+        if (!isPortraitViewport()) {
+          return EXPLOSION_MAX_RADIUS;
+        }
+        const halfH = getVisibleHeightAtDistance(Math.abs(EXPLOSION_START_Z)) * 0.5;
+        const halfW = halfH * camera.aspect;
+        return Math.min(EXPLOSION_MAX_RADIUS, Math.max(48, Math.hypot(halfW, halfH) * 1.15));
+      }
+
       function updateStarExplosion(elapsedTime) {
         if (explosionStartTime === null) {
           explosionStars.visible = false;
@@ -1472,7 +1579,10 @@
           1
         );
 
-        const easedProgress = easeOutCubic(progress);
+        const easedProgress = isMobileViewport()
+          ? easeOutQuad(progress)
+          : easeOutCubic(progress);
+        const maxRadius = getEffectiveExplosionMaxRadius();
         const positions = explosionGeometry.attributes.position.array;
 
         for (let i = 0; i < EXPLOSION_STAR_COUNT; i++) {
@@ -1480,7 +1590,7 @@
           const direction = explosionDirections[i];
 
           const individualOffset = 0.75 + (i % 11) * 0.035;
-          const distance = EXPLOSION_MAX_RADIUS * easedProgress * individualOffset;
+          const distance = maxRadius * easedProgress * individualOffset;
 
           positions[i3 + 0] = direction.x * distance;
           positions[i3 + 1] = direction.y * distance;
@@ -1733,7 +1843,7 @@
         const logoCenterX = logo ? logo.position.x : 0;
 
         const logoHalfWidth =
-          LOGO_DESIRED_WIDTH *
+          getEffectiveLogoWidth() *
           0.5 *
           LOGO_CLEARANCE_MULTIPLIER;
 
@@ -1743,9 +1853,14 @@
         };
       }
 
-      function getSafeTrajectoryShapePosition(shapeHalfWidth, side, spawnDistance) {
+      let portraitSpawnSlot = 0;
+
+      function getSafeTrajectoryShapePosition(shapeHalfWidth, side, spawnDistance, spawnSlotIndex) {
+        const visibleHeightAtLogo =
+          getVisibleHeightAtDistance(LOGO_DISTANCE_FROM_CAMERA);
         const visibleHalfWidthAtLogo =
           getVisibleHalfWidthAtDistance(LOGO_DISTANCE_FROM_CAMERA);
+        const visibleHalfHeightAtLogo = visibleHeightAtLogo * 0.5;
 
         const logoClearance = getLogoProjectedClearanceAtLogoDepth(shapeHalfWidth);
 
@@ -1760,6 +1875,33 @@
 
         const rightMaxX =
           visibleHalfWidthAtLogo - shapeHalfWidth - SHAPE_SCREEN_EDGE_PADDING;
+
+        const corridorsValid = leftMaxX > leftMinX && rightMaxX > rightMinX;
+
+        // On portrait/narrow screens, spread each batch evenly across 4 quadrants
+        // (top-left, bottom-right, top-right, bottom-left) around the logo
+        if (isPortraitViewport() || !corridorsValid) {
+          const slot = (typeof spawnSlotIndex === "number" ? spawnSlotIndex : 0) % 4;
+          const xSign = (slot === 0 || slot === 3) ? -1 : 1; // left, right, right, left
+          const ySign = (slot === 0 || slot === 2) ? 1 : -1;  // top, bottom, top, bottom
+
+          const maxX = Math.max(
+            6,
+            visibleHalfWidthAtLogo - shapeHalfWidth - SHAPE_SCREEN_EDGE_PADDING * 0.5
+          );
+          const minOffsetX = Math.min(maxX * 0.35, Math.max(4, maxX - 6));
+          const xMag = THREE.MathUtils.randFloat(minOffsetX, maxX);
+          const x = xSign * xMag;
+
+          const logoHalfHeight = getEffectiveLogoWidth() * 0.383;
+          const minBandY = logoHalfHeight + shapeHalfWidth + 8;
+          const maxBandY = Math.max(minBandY + 14, visibleHalfHeightAtLogo - shapeHalfWidth - 8);
+          const yMag = THREE.MathUtils.randFloat(minBandY, maxBandY);
+          const y = ySign * yMag;
+          const z = camera.position.z - spawnDistance;
+
+          return new THREE.Vector3(x, y, z);
+        }
 
         let x;
 
@@ -1782,7 +1924,8 @@
         const model = createFlyingModelInstance(template);
 
         const side = nextShapeSide;
-        const size = THREE.MathUtils.randFloat(SHAPE_MIN_SIZE, SHAPE_MAX_SIZE);
+        const sizeScale = isPortraitViewport() ? 0.68 : 1;
+        const size = THREE.MathUtils.randFloat(SHAPE_MIN_SIZE, SHAPE_MAX_SIZE) * sizeScale;
         const shapeHalfWidth = size * 0.5;
 
         model.scale.setScalar(size);
@@ -1790,8 +1933,10 @@
         const position = getSafeTrajectoryShapePosition(
           shapeHalfWidth,
           side,
-          spawnDistance
+          spawnDistance,
+          portraitSpawnSlot
         );
+        portraitSpawnSlot = (portraitSpawnSlot + 1) % 4;
 
         model.position.copy(position);
 
@@ -2057,9 +2202,10 @@
           logo.position.y -= center.y;
           logo.position.z -= center.z;
 
-          const desiredScale = LOGO_DESIRED_WIDTH / size.x;
+          const desiredScale = getEffectiveLogoWidth() / size.x;
           initialLogoScale = desiredScale;
           logo.scale.setScalar(desiredScale);
+          logo.userData.baseModelWidth = size.x;
 
           logo.rotation.set(LOGO_ROTATION_X, LOGO_ROTATION_Y, LOGO_ROTATION_Z);
 
@@ -2115,12 +2261,12 @@
           const rotEase = easeOutCubic(rotP);
 
           // Dynamic 3D banking (roll) and heading (yaw) during the swoop:
-          // As the logo swoops along the forward-right curve, it leans into the turn (-13.8° roll)
-          // and turns its heading (-9.2° yaw) into the flight trajectory, giving clear 3D swoop curvature.
+          // Desktop swoops forward-right with banking/yaw; mobile glides straight forward-up without leaning right.
           const swoopIntensity = Math.sin(Math.PI * tProgress);
-          const bankZ = -0.24 * swoopIntensity;
-          const yawY = -0.16 * swoopIntensity;
-          const pitchX = 0.05 * swoopIntensity;
+          const mobileSwoop = isMobileViewport();
+          const bankZ = mobileSwoop ? 0 : -0.24 * swoopIntensity;
+          const yawY = mobileSwoop ? 0 : -0.16 * swoopIntensity;
+          const pitchX = (mobileSwoop ? 0.08 : 0.05) * swoopIntensity;
 
           logo.rotation.set(
             THREE.MathUtils.lerp(logoTravelStartRotX, 0, rotEase) + pitchX,
@@ -2172,16 +2318,18 @@
 
         if (travelCompleted) {
           const metrics = cachedTargetMetrics || getLogoTargetMetrics();
+          const clientW = document.documentElement.clientWidth || window.innerWidth;
+          const clientH = lastResizeH || window.innerHeight;
           logo.position.set(0, 0, camera.position.z - LOGO_DISTANCE_FROM_CAMERA);
           logo.rotation.set(0, 0, 0);
           logo.scale.setScalar(metrics.scale);
           camera.setViewOffset(
-            window.innerWidth,
-            window.innerHeight,
+            clientW,
+            clientH,
             -metrics.screenOffsetX,
             -metrics.screenOffsetY,
-            window.innerWidth,
-            window.innerHeight
+            clientW,
+            clientH
           );
           return;
         }
@@ -2344,8 +2492,8 @@
           camera.fov = 70 + 3.5 * Math.sin(Math.PI * tProgress);
           camera.updateProjectionMatrix();
 
-          // Lateral star stream matching the swooping turn rate
-          const lateralSpeed = LATERAL_PEAK_SPEED * Math.sin(Math.PI * tProgress);
+          // Lateral star stream matching the swooping turn rate (disabled on mobile straight-up glide)
+          const lateralSpeed = isMobileViewport() ? 0 : LATERAL_PEAK_SPEED * Math.sin(Math.PI * tProgress);
           lateralDelta = lateralSpeed * delta;
 
           // Smoothly crossfade 3D moving stars to 2D pulsing constellation stars during swoop
@@ -2398,12 +2546,31 @@
       window.addEventListener("resize", function() {
         const clientW = document.documentElement.clientWidth || window.innerWidth;
         const clientH = window.innerHeight;
+
+        // Ignore small height-only resizes caused by mobile address bars collapsing on scroll
+        if (
+          travelCompleted &&
+          isMobileViewport() &&
+          Math.abs(clientW - lastResizeW) < 2 &&
+          Math.abs(clientH - lastResizeH) < 160
+        ) {
+          return;
+        }
+
+        lastResizeW = clientW;
+        lastResizeH = clientH;
         cachedTargetMetrics = null;
         camera.aspect = clientW / clientH;
         camera.updateProjectionMatrix();
 
         renderer.setSize(clientW, clientH);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setPixelRatio(getEffectivePixelRatio());
+
+        if (logo && !isTravelingToHome && !travelCompleted && logo.userData.baseModelWidth) {
+          const responsiveScale = getEffectiveLogoWidth() / logo.userData.baseModelWidth;
+          initialLogoScale = responsiveScale;
+          logo.scale.setScalar(responsiveScale);
+        }
 
         syncSvgOverlayToLogo();
 

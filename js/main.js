@@ -425,8 +425,6 @@ function includeNavBar()
     <ul id="logoContainer">
       <!-- Logo/Text link -->
       <li><a href="home.html"><div></div></a></li>
-      <!-- Mobile Text -->
-      <li><h1>Jovan<br><span>Yoshioka</span></h1></li>
       <!-- Mobile Collapse Button -->
       <li><a onclick="toggleNav()"><i class="fas fa-bars"></i></a></li>
     </ul>

@@ -89,7 +89,7 @@ nav ul#logoContainer li a div {
 }
 /* Hovering Effect: Change Background-Image to Lighter Color of Logo */
 nav ul#logoContainer li a:hover div { background-image: url("../assets/logo_eeeeee.png"); }
-/* Hide Mobile Text and Collapse Button Initially */
+/* Hide Mobile Collapse Button Initially */
 nav ul#logoContainer li:not(:nth-of-type(1)) { display: none; }
 /* Media Queries */
 @media only screen and (max-width: 1200px) and (min-width: 769px)
@@ -157,7 +157,7 @@ nav ul#logoContainer li:not(:nth-of-type(1)) { display: none; }
   }
 
   /* Note: Logo Container is Mobile Navigation Bar Header */
-  /* Includes Logo, "Jovan Yoshioka" Text, and Collapse Button */
+  /* Includes Logo and Collapse Button */
   nav ul#logoContainer {
     -moz-order: 0;
     order: 0;
@@ -182,25 +182,14 @@ nav ul#logoContainer li:not(:nth-of-type(1)) { display: none; }
     float: left;
     padding: 6px 0 6px 12.5px;
   }
-  /* Positioning "Jovan Yoshioka" Text Container */
-  nav ul#logoContainer li:nth-of-type(2) { padding: 0; }
-  /* Styling "Jovan Yoshioka" Text */
-  nav ul#logoContainer li:nth-of-type(2) h1 {
-    font-size: 1.6em;
-    font-family: Sarina;
-    text-align: left;
-    color: #CCCCCC;
-  }
-  /* Slightly Pushes "Yoshioka" to the Right for Design */
-  nav ul#logoContainer li:nth-of-type(2) h1 span { padding-left: 25px; }
   /* Sizing/Positioning Collapse Button */
-  nav ul#logoContainer li:nth-of-type(3) {
+  nav ul#logoContainer li:nth-of-type(2) {
     float: right;
     font-size: 1.25em;
     padding: 12.5px 12.5px 0 0;
   }
-  nav ul#logoContainer li:nth-of-type(3) a {
-    /* Prevents Center Text From Moving When Icon Changes From Bars to Times */
+  nav ul#logoContainer li:nth-of-type(2) a {
+    /* Prevents Button From Shifting When Icon Changes From Bars to Times */
     width: 1.25em;
     /* Prevents Hover Effect for Collapse Button */
     background-color: initial;
